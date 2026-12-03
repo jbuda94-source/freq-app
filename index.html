@@ -345,6 +345,12 @@ async function shareEvent(e){
 }
 
 $("main").addEventListener("click",(ev)=>{
+  // Tapping anywhere on a card (except its buttons) opens the event page
+  if(!ev.target.closest("[data-a],a")){
+    const c=ev.target.closest(".event-card"); const e=c&&byId(c.dataset.id); const u=e&&safeUrl(e.url);
+    if(u)window.open(u,"_blank","noopener");
+    return;
+  }
   const btn=ev.target.closest("[data-a]"); if(!btn)return;
   const card=btn.closest(".event-card"), e=byId(card.dataset.id); if(!e)return;
   const a=btn.dataset.a;
