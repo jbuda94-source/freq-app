@@ -326,7 +326,7 @@ function icsFor(e){
   const ec=parseClock(e.endTime);
   if(ec){end.setHours(ec[0],ec[1],0,0); if(end<=start)end.setDate(end.getDate()+1);} else if(e.endDate)end.setHours(23,0);
   if(end<=start)end=new Date(start.getTime()+4*3600000);
-  const t=(s)=>String(s||"").replace(/\\/g,"\\\\").replace(/;/g,"\;").replace(/,/g,"\\,").replace(/\n/g,"\\n");
+  const t=(s)=>String(s||"").replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\n/g,"\\n");
   return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//FREQ//EN","BEGIN:VEVENT","UID:"+Math.abs(hash(evId(e)))+"@freq","DTSTAMP:"+stamp(new Date()),
     "DTSTART:"+stamp(start),"DTEND:"+stamp(end),"SUMMARY:"+t(e.title),"LOCATION:"+t(e.venue),
     "DESCRIPTION:"+t([e.tags,e.price,e.age,e.url].filter(Boolean).join(" · ")),"URL:"+(e.url||""),"END:VEVENT","END:VCALENDAR"].join("\r\n");
