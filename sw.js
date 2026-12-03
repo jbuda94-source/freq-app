@@ -1,5 +1,5 @@
 // Caches the app shell so FREQ opens instantly and offline. Event data is cached by the page.
-const SHELL = "freq-shell-v10";
+const SHELL = "freq-shell-v11";
 const FILES = ["/", "/index.html", "/manifest.webmanifest", "/icon-192.png", "/apple-touch-icon.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => {
