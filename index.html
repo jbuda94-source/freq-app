@@ -228,13 +228,8 @@ function fmtDate(s){
 function fmtUpdated(isoStr){const d=new Date(isoStr);return d.toLocaleDateString("en-US",{month:"short",day:"numeric"})+" "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});}
 function endOf(e){return e.endDate?parseDay(e.endDate):parseDay(e.date);}
 
-// "Fri 5pm → Sun 11pm" for multi-day events
-function whenLabel(e){
-  if(!e.endDate)return e.when||e.time||"";
-  const w=(e.when||"").split(/\s+to\s+/i);
-  const clean=(s)=>s.replace(/:/g,"").replace(/\s+/g," ").trim();
-  return w.length===2?clean(w[0])+"  →  "+clean(w[1]):(e.when||"");
-}
+// Multi-day events arrive from the server as e.g. "Fri Dec 11 3pm  →  Sun Dec 13 10pm"
+function whenLabel(e){ return e.label||e.when||e.time||""; }
 
 // ---------- filtering ----------
 function filtered(){
@@ -326,14 +321,11 @@ function parseClock(str){ // "9pm" "9:30pm" "noon"
 function icsFor(e){
   const pad=(n)=>String(n).padStart(2,"0");
   const stamp=(d)=>d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+"T"+pad(d.getHours())+pad(d.getMinutes())+"00";
-  const rangeStr=(e.when||"").split(/\s+to\s+/i);
-  const timeOf=(s)=>{const m=(s||"").match(/\(([^)]+)\)/);return m?m[1]:"";};
-  let start=parseDay(e.date), end=null;
-  const a=timeOf(rangeStr[0]).split("-");
-  const sc=parseClock(a[0]); if(sc)start.setHours(sc[0],sc[1]);
-  if(e.endDate){ end=parseDay(e.endDate); const ec=parseClock(timeOf(rangeStr[1]||"").split("-")[0]); if(ec)end.setHours(ec[0],ec[1]); else end.setHours(23,0); }
-  else if(a[1]){ const ec=parseClock(a[1]); end=new Date(start); if(ec){end.setHours(ec[0],ec[1]); if(end<=start)end.setDate(end.getDate()+1);} }
-  if(!end||end<=start)end=new Date(start.getTime()+4*3600000);
+  const start=parseDay(e.date); const sc=parseClock(e.startTime); if(sc)start.setHours(sc[0],sc[1]);
+  let end=e.endDate?parseDay(e.endDate):new Date(start);
+  const ec=parseClock(e.endTime);
+  if(ec){end.setHours(ec[0],ec[1],0,0); if(end<=start)end.setDate(end.getDate()+1);} else if(e.endDate)end.setHours(23,0);
+  if(end<=start)end=new Date(start.getTime()+4*3600000);
   const t=(s)=>String(s||"").replace(/\\/g,"\\\\").replace(/;/g,"\;").replace(/,/g,"\\,").replace(/\n/g,"\\n");
   return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//FREQ//EN","BEGIN:VEVENT","UID:"+Math.abs(hash(evId(e)))+"@freq","DTSTAMP:"+stamp(new Date()),
     "DTSTART:"+stamp(start),"DTEND:"+stamp(end),"SUMMARY:"+t(e.title),"LOCATION:"+t(e.venue),
