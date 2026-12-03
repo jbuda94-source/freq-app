@@ -4,9 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="FREQ">
 <meta name="theme-color" content="#080810">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
 <title>FREQ — EDM Events</title>
 <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Unbounded:wght@700;900&display=swap" rel="stylesheet">
 <style>
@@ -39,7 +43,7 @@ html,body{background:var(--bg);color:var(--text);font-family:'Space Mono',monosp
 .event-count{font-family:'Unbounded',sans-serif;font-size:14px;font-weight:700;color:var(--accent)}
 .live-dot{width:6px;height:6px;background:#333;border-radius:50%;transition:background .3s}
 .live-dot.on{background:var(--accent);animation:pulse 2s infinite}
-.date-header{position:sticky;top:282px;z-index:50;padding:10px 16px 8px;display:flex;align-items:center;gap:10px;background:rgba(8,8,16,0.95);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.date-header{position:sticky;top:var(--hh,150px);z-index:50;padding:10px 16px 8px;display:flex;align-items:center;gap:10px;background:rgba(8,8,16,0.95);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .date-label{font-family:'Unbounded',sans-serif;font-weight:700;font-size:10px;letter-spacing:.15em;color:var(--accent);text-transform:uppercase}
 .date-line{flex:1;height:1px;background:var(--border)}
 .date-count{font-size:10px;color:var(--muted)}
@@ -69,27 +73,58 @@ html,body{background:var(--bg);color:var(--text);font-family:'Space Mono',monosp
 @keyframes wave{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.4)}}
 @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
 @keyframes breathe{0%,100%{opacity:1;text-shadow:0 0 40px rgba(200,255,0,0.6)}50%{opacity:.4;text-shadow:0 0 10px rgba(200,255,0,0.2)}}
+
+.header{padding-bottom:8px}
+.header-top{margin-bottom:8px}
+.row2{display:flex;gap:8px;margin-bottom:8px}
+.row2 .region-select{margin-bottom:0;flex:1;min-width:0}
+.near-btn{flex-shrink:0;width:42px;border-radius:10px;border:1px solid rgba(200,255,0,.3);background:rgba(200,255,0,.08);color:var(--accent);font-size:16px;cursor:pointer}
+.search-wrap{margin-bottom:0}
+.filters{padding:10px 12px 2px}
+.filters .pills{padding-bottom:8px}
+.date-input{width:128px;padding:6px 10px;border-radius:100px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:#a0a0c0;font-family:'Space Mono',monospace;font-size:11px;flex-shrink:0;color-scheme:dark}
+.date-input.active{border-color:rgba(200,255,0,.6);color:var(--accent);background:rgba(200,255,0,.15)}
+.city-select{width:100%;margin:2px 0 8px;padding:8px 14px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:#a0a0c0;font-family:'Space Mono',monospace;font-size:12px;appearance:none;-webkit-appearance:none}
+.event-card{cursor:pointer}
+.event-title a{color:inherit;text-decoration:none}
+.event-when{font-size:10px;color:var(--accent);margin-bottom:4px;letter-spacing:.06em;text-transform:uppercase;opacity:.85}
+.event-actions{display:flex;gap:6px;margin-top:10px;border-top:1px solid rgba(255,255,255,.05);padding-top:10px}
+.act{flex:1;padding:7px 0;font-size:11px;font-family:'Space Mono',monospace;border-radius:8px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:#a0a0c0;cursor:pointer;text-align:center;text-decoration:none}
+.act.fav.on{color:#ff2d6b;border-color:rgba(255,45,107,.5);background:rgba(255,45,107,.1)}
+.act.tix{color:var(--accent);border-color:rgba(200,255,0,.3)}
+.footer{padding:28px 16px calc(36px + env(safe-area-inset-bottom));text-align:center;font-size:10px;color:var(--muted);letter-spacing:.05em;line-height:1.8}
+.footer a{color:var(--accent)}
+.offline{background:rgba(255,160,0,.12);color:#ffb020;font-size:11px;padding:6px 16px;text-align:center;display:none}
+.offline.on{display:block}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1a1a2a;border:1px solid var(--border);color:var(--text);padding:10px 16px;border-radius:10px;font-size:12px;z-index:300;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+.event-time{display:none}
 </style>
 </head>
 <body>
 <div id="app">
-  <div class="header">
+  <div class="header" id="header">
     <div class="header-top">
       <div class="logo">FREQ<span>.</span></div>
       <div class="waveform"><span></span><span></span><span></span><span></span><span></span></div>
     </div>
-    <select id="regionSelect" class="region-select">
-      <option value="All Regions">📍 All Regions</option>
-    </select>
+    <div class="row2">
+      <select id="regionSelect" class="region-select"><option value="All Regions">📍 All Regions</option></select>
+      <button class="near-btn" id="nearBtn" title="Nearest region to me" aria-label="Nearest region to me">◎</button>
+    </div>
     <div class="search-wrap">
       <span class="search-icon">⌕</span>
       <input id="searchInput" type="search" placeholder="Search events, venues, genres...">
     </div>
+  </div>
+  <div class="offline" id="offline">Offline — showing the last events saved on this phone</div>
+  <div class="filters">
+    <select id="citySelect" class="city-select" style="display:none"></select>
     <div class="pills" id="genrePills">
-      <button class="pill active" data-value="">✦ All</button>
+      <button class="pill active" data-value="">✦ All genres</button>
       <button class="pill" data-value="house">House</button>
       <button class="pill" data-value="techno">Techno</button>
-      <button class="pill" data-value="drum and bass">Drum & Bass</button>
+      <button class="pill" data-value="drum and bass">Drum &amp; Bass</button>
       <button class="pill" data-value="dubstep">Dubstep</button>
       <button class="pill" data-value="psytrance">Psytrance</button>
       <button class="pill" data-value="trance">Trance</button>
@@ -110,9 +145,11 @@ html,body{background:var(--bg);color:var(--text);font-family:'Space Mono',monosp
       <button class="pill" data-value="today">Today</button>
       <button class="pill" data-value="tomorrow">Tomorrow</button>
       <button class="pill" data-value="weekend">Weekend</button>
+      <input type="date" class="date-input" id="dateInput" aria-label="Pick a date">
       <div class="pill-divider"></div>
       <button class="pill" data-value="free">🎟 Free</button>
       <button class="pill" data-value="paid">💰 Paid</button>
+      <button class="pill" data-value="saved">♥ Saved</button>
     </div>
   </div>
   <div class="stats-bar">
@@ -122,20 +159,25 @@ html,body{background:var(--bg);color:var(--text);font-family:'Space Mono',monosp
     <div class="live-dot" id="liveDot"></div>
     <span id="fetchedLabel" style="font-size:10px">loading...</span>
   </div>
-  <div id="main">
-    <div class="loading">
-      <div class="loading-logo">FREQ</div>
-      <div class="loading-text">Scanning frequencies...</div>
-    </div>
-  </div>
+  <div id="main"><div class="loading"><div class="loading-logo">FREQ</div><div class="loading-text">Scanning frequencies...</div></div></div>
+  <div class="footer">Event data from <a href="https://19hz.info" target="_blank" rel="noopener">19hz.info</a> — all credit to their listings.<br>Tap an event's ticket button to go to the original page.</div>
 </div>
+<div class="toast" id="toast"></div>
 <script>
+
 const API = "https://freq-backend1-2l5d.vercel.app/api/events";
+const $ = (id) => document.getElementById(id);
+
+// ---------- helpers ----------
+const ESC = {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"};
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ESC[c]);
+const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : "");
+function store(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } }
 
 const GENRE_KW = {
   house:["house","deep house","tech house","afro house","latin house","progressive house","electro house","big room house","bass house","acid house","disco house","funky house"],
   techno:["techno","hard techno","minimal","melodic techno"],
-  "drum and bass":["drum and bass","jungle"],
+  "drum and bass":["drum and bass","drum & bass","dnb","jungle"],
   dubstep:["dubstep","riddim","tearout","melodic dubstep"],
   psytrance:["psytrance"],
   trance:["trance","hard trance","uplifting trance","tech trance"],
@@ -151,192 +193,247 @@ const GENRE_KW = {
   "hard dance":["hard dance","hardcore","hard house","happy hardcore","hardstyle","hard bounce"],
   funk:["funk","soul","r&b"]
 };
+const COLORS = {house:"#f59e0b",techno:"#8b5cf6","drum and bass":"#10b981",dubstep:"#3b82f6",psytrance:"#ec4899",trance:"#06b6d4",industrial:"#ef4444",goth:"#a16207",breaks:"#a855f7","bass music":"#f97316",ambient:"#64748b",disco:"#eab308",synthpop:"#22d3ee",experimental:"#6366f1",latin:"#f43f5e","hard dance":"#dc2626",funk:"#84cc16",default:"#7b5cff"};
+// Rough city-center of each 19hz region, used by the "nearest region" button
+const CENTERS = {"SF Bay Area":[37.77,-122.42],"Los Angeles":[34.05,-118.24],"Seattle":[47.61,-122.33],"Chicago":[41.88,-87.63],"Miami":[25.76,-80.19],"Washington DC":[38.9,-77.04],"Denver":[39.74,-104.99],"Texas":[30.27,-97.74],"Atlanta":[33.75,-84.39],"Detroit":[42.33,-83.05],"Massachusetts":[42.36,-71.06],"Phoenix":[33.45,-112.07],"Portland":[45.52,-122.68],"Vancouver":[49.28,-123.12],"Toronto":[43.65,-79.38],"Iowa / Nebraska":[41.26,-95.93]};
 
-const COLORS = {
-  house:"#f59e0b",techno:"#8b5cf6","drum and bass":"#10b981",
-  dubstep:"#3b82f6",psytrance:"#ec4899",trance:"#06b6d4",
-  industrial:"#ef4444",goth:"#a16207",breaks:"#a855f7",
-  "bass music":"#f97316",ambient:"#64748b",disco:"#eab308",
-  synthpop:"#22d3ee",experimental:"#6366f1",latin:"#f43f5e",
-  "hard dance":"#dc2626",funk:"#84cc16",default:"#7b5cff"
-};
+// ---------- state ----------
+const saved = store("freq.state") || {};
+let state = Object.assign({region:"All Regions",genres:[],date:"upcoming",pickDate:"",price:"",search:"",city:"",saved:false}, saved);
+if (!Array.isArray(state.genres)) state.genres = [];
+let favs = new Set(store("freq.favs") || []);
+let allEvents = [];
+const persist = () => store("freq.state", state);
+const saveFavs = () => store("freq.favs", [...favs]);
+const evId = (e) => [e.title, e.date, e.region, e.venue].join("|");
 
-let allEvents=[], state={region:"All Regions",genre:"",date:"upcoming",price:"",search:""};
-
-function getColor(tags){
+function getColor(tags){const t=(tags||"").toLowerCase();for(const[g,k]of Object.entries(GENRE_KW)){if(k.some(x=>t.includes(x)))return COLORS[g];}return COLORS.default;}
+function matchGenres(tags){
+  if(!state.genres.length)return true;
   const t=(tags||"").toLowerCase();
-  for(const[g,kws]of Object.entries(GENRE_KW)){if(kws.some(k=>t.includes(k)))return COLORS[g]||COLORS.default;}
-  return COLORS.default;
+  return state.genres.some(g=>(GENRE_KW[g]||[g]).some(k=>t.includes(k)));
 }
-function matchGenre(tags,genre){
-  if(!genre)return true;
-  const t=(tags||"").toLowerCase();
-  return(GENRE_KW[genre]||[genre]).some(k=>t.includes(k));
-}
+const isFree=(p)=>(p||"").toLowerCase().includes("free");
 
-// Parse event date — set to end of day so today's events stay visible all day
-function parseDate(s){
-  const[y,m,d]=s.split("-").map(Number);
-  return new Date(y,m-1,d,23,59,59);
-}
-
-// Get clean local midnight boundaries for filtering
-function getMidnight(offsetDays){
-  const n=new Date();
-  return new Date(n.getFullYear(),n.getMonth(),n.getDate()+offsetDays,0,0,0);
-}
-
+// Dates: every comparison uses the phone's local midnight, so "today" is right for the user
+const parseDay=(s)=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d);};
+const midnight=(off)=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate()+off);};
+const iso=(d)=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const MN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"], DN=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 function fmtDate(s){
-  const[y,m,d]=s.split("-").map(Number);
-  const dt=new Date(y,m-1,d);
-  const today=getMidnight(0);
-  const diff=Math.round((dt-today)/86400000);
-  const M=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-  const D=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
-  const l=M[dt.getMonth()]+" "+dt.getDate();
-  if(diff===0)return"Today · "+l;
-  if(diff===1)return"Tomorrow · "+l;
-  if(diff<=6)return D[dt.getDay()]+" · "+l;
-  return D[dt.getDay()]+", "+l;
+  const dt=parseDay(s), diff=Math.round((dt-midnight(0))/86400000), l=MN[dt.getMonth()]+" "+dt.getDate();
+  if(diff===0)return"Today · "+l; if(diff===1)return"Tomorrow · "+l; if(diff>1&&diff<=6)return DN[dt.getDay()]+" · "+l;
+  return DN[dt.getDay()]+", "+l;
+}
+function fmtUpdated(isoStr){const d=new Date(isoStr);return d.toLocaleDateString("en-US",{month:"short",day:"numeric"})+" "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});}
+function endOf(e){return e.endDate?parseDay(e.endDate):parseDay(e.date);}
+
+// "Fri 5pm → Sun 11pm" for multi-day events
+function whenLabel(e){
+  if(!e.endDate)return e.when||e.time||"";
+  const w=(e.when||"").split(/\s+to\s+/i);
+  const clean=(s)=>s.replace(/:/g,"").replace(/\s+/g," ").trim();
+  return w.length===2?clean(w[0])+"  →  "+clean(w[1]):(e.when||"");
 }
 
-function isFree(p){return(p||"").toLowerCase().includes("free");}
+// ---------- filtering ----------
+function filtered(){
+  const t0=midnight(0), q=state.search.toLowerCase();
+  const dayStart=(()=>{ if(state.date==="today")return t0; if(state.date==="tomorrow")return midnight(1); if(state.date==="pick"&&state.pickDate)return parseDay(state.pickDate); return null; })();
+  const dow=new Date().getDay(); let fri=(5-dow+7)%7; if(dow===0)fri=-2; if(dow===6)fri=-1;
+  const wkS=midnight(fri), wkE=midnight(fri+2); // Fri..Sun inclusive
+  return allEvents.filter(e=>{
+    const s=parseDay(e.date), en=endOf(e);
+    if(en<t0)return false; // already over
+    if(state.region!=="All Regions"&&e.region!==state.region)return false;
+    if(state.city&&e.city!==state.city)return false;
+    if(!matchGenres(e.tags))return false;
+    if(dayStart&&!(s<=dayStart&&en>=dayStart))return false;
+    if(state.date==="weekend"&&!(s<=wkE&&en>=wkS))return false;
+    if(state.price==="free"&&!isFree(e.price))return false;
+    if(state.price==="paid"&&isFree(e.price))return false;
+    if(state.saved&&!favs.has(evId(e)))return false;
+    if(q&&![e.title,e.venue,e.tags,e.organizers,e.city].some(x=>(x||"").toLowerCase().includes(q)))return false;
+    return true;
+  });
+}
 
-function fmtTime(iso){
-  if(!iso)return"";
-  const d=new Date(iso);
-  return d.toLocaleDateString("en-US",{month:"short",day:"numeric"})+" "+
-         d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
+// ---------- render ----------
+function updateCities(){
+  const sel=$("citySelect");
+  if(state.region==="All Regions"){sel.style.display="none";state.city="";return;}
+  const counts={};
+  allEvents.filter(e=>e.region===state.region&&e.city).forEach(e=>counts[e.city]=(counts[e.city]||0)+1);
+  const cities=Object.keys(counts).sort();
+  if(cities.length<2){sel.style.display="none";state.city="";return;}
+  if(state.city&&!counts[state.city])state.city="";
+  sel.innerHTML='<option value="">🏙 All cities in '+esc(state.region)+'</option>'+cities.map(c=>'<option value="'+esc(c)+'"'+(c===state.city?" selected":"")+'>'+esc(c)+' ('+counts[c]+')</option>').join("");
+  sel.style.display="block";
 }
 
 function render(){
-  // All boundaries are local midnight — no UTC confusion
-  const todayStart  = getMidnight(0);
-  const todayEnd    = getMidnight(1);
-  const tomorrowEnd = getMidnight(2);
-
-  // Weekend = nearest Friday through Sunday
-  const dow = new Date().getDay();
-  const fri = (5-dow+7)%7;
-  const wkS = getMidnight(fri===0?0:fri);
-  const wkE = getMidnight((fri===0?0:fri)+3);
-
-  const f=allEvents.filter(e=>{
-    const dt=parseDate(e.date); // end of that day in local time
-    if(dt < todayStart) return false; // skip past events
-    if(state.region!=="All Regions"&&e.region!==state.region)return false;
-    if(!matchGenre(e.tags,state.genre))return false;
-    if(state.date==="today"    && dt >= todayEnd)    return false;
-    if(state.date==="tomorrow" && (dt < todayEnd || dt >= tomorrowEnd)) return false;
-    if(state.date==="weekend"  && (dt < wkS || dt >= wkE)) return false;
-    if(state.price==="free"&&!isFree(e.price))return false;
-    if(state.price==="paid"&&isFree(e.price))return false;
-    if(state.search){
-      const q=state.search.toLowerCase();
-      if(!e.title?.toLowerCase().includes(q)&&
-         !e.venue?.toLowerCase().includes(q)&&
-         !e.tags?.toLowerCase().includes(q))return false;
-    }
-    return true;
-  });
-
-  const groups={};
-  f.forEach(e=>{if(!groups[e.date])groups[e.date]=[];groups[e.date].push(e);});
-  const dates=Object.keys(groups).sort();
-
-  document.getElementById("eventCount").textContent=f.length;
-  document.getElementById("regionLabel").textContent="events · "+state.region;
-
-  const main=document.getElementById("main");
+  updateCities();
+  const f=filtered(), t0=midnight(0);
+  $("eventCount").textContent=f.length;
+  $("regionLabel").textContent="events · "+(state.city||state.region);
   if(!f.length){
-    main.innerHTML='<div class="empty"><div class="empty-icon">🔇</div><div class="empty-title">No events match</div><div class="empty-sub">Try adjusting your filters</div></div>';
+    $("main").innerHTML='<div class="empty"><div class="empty-icon">'+(state.saved?"♡":"🔇")+'</div><div class="empty-title">'+(state.saved?"No saved events yet":"No events match")+'</div><div class="empty-sub">'+(state.saved?"Tap ♡ on an event to save it":"Try adjusting your filters")+'</div></div>';
     return;
   }
-
+  // group by the first day the user will see it (ongoing events sit under today)
+  const groups={};
+  f.forEach(e=>{
+    let g=e.date;
+    if(parseDay(e.date)<t0)g=iso(t0);
+    if(state.date==="today")g=iso(t0); else if(state.date==="tomorrow")g=iso(midnight(1)); else if(state.date==="pick"&&state.pickDate)g=state.pickDate;
+    (groups[g]=groups[g]||[]).push(e);
+  });
+  const badge=state.region==="All Regions";
   let html="";
-  dates.forEach(date=>{
-    const evts=groups[date];
-    html+='<div class="date-header"><span class="date-label">'+fmtDate(date)+'</span><div class="date-line"></div><span class="date-count">'+evts.length+'</span></div>';
-    html+='<div class="events-list">';
-    evts.forEach(e=>{
-      const c=getColor(e.tags);
-      const tags=(e.tags||"").split(",").slice(0,3).map(t=>t.trim()).filter(Boolean);
-      const free=isFree(e.price);
-      const badge=state.region==="All Regions";
-      html+='<a class="event-card" href="'+(e.url||"#")+'" target="_blank" rel="noopener">';
-      html+='<div class="event-bar" style="background:'+c+'"></div>';
-      if(badge)html+='<div class="event-region-badge">'+(e.region||"")+'</div>';
-      html+='<div class="event-time">'+(e.time||"")+'</div>';
-      html+='<div class="event-title" style="padding-right:'+(badge?"60px":"0")+'">'+e.title+'</div>';
-      html+='<div class="event-venue">'+(e.venue||"")+'</div>';
-      html+='<div class="event-footer"><div class="event-tags">';
-      tags.forEach(tag=>{
-        html+='<span class="event-tag" style="background:'+c+'18;color:'+c+';border:1px solid '+c+'30">'+tag+'</span>';
-      });
-      html+='</div><div class="event-price-wrap">';
-      if(e.price)html+='<div class="event-price'+(free?" free":"")+'">'+e.price+'</div>';
-      if(e.age)html+='<div class="event-age">'+e.age+'</div>';
-      html+='</div></div></a>';
+  Object.keys(groups).sort().forEach(date=>{
+    html+='<div class="date-header"><span class="date-label">'+esc(fmtDate(date))+'</span><div class="date-line"></div><span class="date-count">'+groups[date].length+'</span></div><div class="events-list">';
+    groups[date].forEach(e=>{
+      const c=getColor(e.tags), id=evId(e), on=favs.has(id), url=safeUrl(e.url);
+      const tags=(e.tags||"").split(",").map(t=>t.trim()).filter(Boolean).slice(0,3);
+      const ongoing=parseDay(e.date)<t0;
+      html+='<div class="event-card" data-id="'+esc(id)+'"><div class="event-bar" style="background:'+c+'"></div>';
+      if(badge)html+='<div class="event-region-badge">'+esc(e.region)+'</div>';
+      html+='<div class="event-when">'+(ongoing?"Ongoing · ":"")+esc(whenLabel(e))+'</div>';
+      html+='<div class="event-title" style="padding-right:'+(badge?"70px":"0")+'">'+esc(e.title)+'</div>';
+      html+='<div class="event-venue">'+esc(e.venue)+'</div>';
+      html+='<div class="event-footer"><div class="event-tags">'+tags.map(t=>'<span class="event-tag" style="background:'+c+'18;color:'+c+';border:1px solid '+c+'30">'+esc(t)+'</span>').join("")+'</div>';
+      html+='<div class="event-price-wrap">'+(e.price?'<div class="event-price'+(isFree(e.price)?" free":"")+'">'+esc(e.price)+'</div>':"")+(e.age?'<div class="event-age">'+esc(e.age)+'</div>':"")+'</div></div>';
+      html+='<div class="event-actions"><button class="act fav'+(on?" on":"")+'" data-a="fav">'+(on?"♥ Saved":"♡ Save")+'</button>'
+          +'<button class="act" data-a="cal">📆 Calendar</button><button class="act" data-a="share">↗ Share</button>'
+          +(url?'<a class="act tix" href="'+esc(url)+'" target="_blank" rel="noopener">🎟 Info</a>':"")+'</div></div>';
     });
     html+='</div>';
   });
-  main.innerHTML=html;
+  $("main").innerHTML=html;
 }
 
-async function load(){
-  document.getElementById("main").innerHTML='<div class="loading"><div class="loading-logo">FREQ</div><div class="loading-text">Scanning frequencies...</div></div>';
-  document.getElementById("liveDot").className="live-dot";
-  document.getElementById("fetchedLabel").textContent="loading...";
-  document.getElementById("eventCount").textContent="...";
-  try{
-    const res=await fetch(API);
-    if(!res.ok)throw new Error("Server error "+res.status);
-    const json=await res.json();
-    if(!json.ok)throw new Error(json.error||"Unknown");
-    allEvents=json.events;
-    const regions=["All Regions",...new Set(allEvents.map(e=>e.region).filter(Boolean).sort())];
-    document.getElementById("regionSelect").innerHTML=regions.map(r=>
-      '<option value="'+r+'"'+(r===state.region?" selected":"")+'>📍 '+r+'</option>'
-    ).join("");
-    document.getElementById("liveDot").className="live-dot on";
-    document.getElementById("fetchedLabel").textContent="updated "+fmtTime(json.fetchedAt);
-    render();
-  }catch(err){
-    document.getElementById("main").innerHTML='<div class="error-box">⚠️ Could not load events: '+err.message+'<br><br><span style="color:#4a4a6a">Check your connection and reload.</span></div>';
-    document.getElementById("fetchedLabel").textContent="error";
-  }
+// ---------- actions: favorite / calendar / share ----------
+let toastT; function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),1800);}
+const byId=(id)=>allEvents.find(e=>evId(e)===id);
+
+function parseClock(str){ // "9pm" "9:30pm" "noon"
+  const m=(str||"").trim().toLowerCase().match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/);
+  if(!m){ if(/noon/.test(str||""))return[12,0]; if(/midnight/.test(str||""))return[0,0]; return null; }
+  let h=+m[1];const mi=+(m[2]||0);
+  if(m[3]==="pm"&&h<12)h+=12; if(m[3]==="am"&&h===12)h=0;
+  return[h,mi];
+}
+function icsFor(e){
+  const pad=(n)=>String(n).padStart(2,"0");
+  const stamp=(d)=>d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+"T"+pad(d.getHours())+pad(d.getMinutes())+"00";
+  const rangeStr=(e.when||"").split(/\s+to\s+/i);
+  const timeOf=(s)=>{const m=(s||"").match(/\(([^)]+)\)/);return m?m[1]:"";};
+  let start=parseDay(e.date), end=null;
+  const a=timeOf(rangeStr[0]).split("-");
+  const sc=parseClock(a[0]); if(sc)start.setHours(sc[0],sc[1]);
+  if(e.endDate){ end=parseDay(e.endDate); const ec=parseClock(timeOf(rangeStr[1]||"").split("-")[0]); if(ec)end.setHours(ec[0],ec[1]); else end.setHours(23,0); }
+  else if(a[1]){ const ec=parseClock(a[1]); end=new Date(start); if(ec){end.setHours(ec[0],ec[1]); if(end<=start)end.setDate(end.getDate()+1);} }
+  if(!end||end<=start)end=new Date(start.getTime()+4*3600000);
+  const t=(s)=>String(s||"").replace(/\\/g,"\\\\").replace(/;/g,"\;").replace(/,/g,"\\,").replace(/\n/g,"\\n");
+  return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//FREQ//EN","BEGIN:VEVENT","UID:"+Math.abs(hash(evId(e)))+"@freq","DTSTAMP:"+stamp(new Date()),
+    "DTSTART:"+stamp(start),"DTEND:"+stamp(end),"SUMMARY:"+t(e.title),"LOCATION:"+t(e.venue),
+    "DESCRIPTION:"+t([e.tags,e.price,e.age,e.url].filter(Boolean).join(" · ")),"URL:"+(e.url||""),"END:VEVENT","END:VCALENDAR"].join("\r\n");
+}
+function hash(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h;}
+async function addToCalendar(e){
+  const blob=new Blob([icsFor(e)],{type:"text/calendar"});
+  const file=new File([blob],"event.ics",{type:"text/calendar"});
+  try{ if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:e.title});return;} }catch(err){ if(err&&err.name==="AbortError")return; }
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="event.ics";document.body.appendChild(a);a.click();a.remove();
+}
+async function shareEvent(e){
+  const text=e.title+" — "+e.venue+" · "+whenLabel(e);
+  const url=safeUrl(e.url)||"https://19hz.info";
+  try{ if(navigator.share){await navigator.share({title:e.title,text,url});return;} await navigator.clipboard.writeText(text+" "+url); toast("Copied to clipboard"); }catch(err){}
 }
 
-document.getElementById("regionSelect").addEventListener("change",e=>{state.region=e.target.value;render();});
-document.getElementById("searchInput").addEventListener("input",e=>{state.search=e.target.value;render();});
-
-document.getElementById("genrePills").addEventListener("click",e=>{
-  const b=e.target.closest(".pill");if(!b)return;
-  document.querySelectorAll("#genrePills .pill").forEach(p=>p.classList.remove("active"));
-  b.classList.add("active");state.genre=b.dataset.value;render();
+$("main").addEventListener("click",(ev)=>{
+  const btn=ev.target.closest("[data-a]"); if(!btn)return;
+  const card=btn.closest(".event-card"), e=byId(card.dataset.id); if(!e)return;
+  const a=btn.dataset.a;
+  if(a==="fav"){ if(favs.has(card.dataset.id)){favs.delete(card.dataset.id);}else{favs.add(card.dataset.id);} saveFavs(); if(state.saved){render();}else{const on=favs.has(card.dataset.id);btn.classList.toggle("on",on);btn.textContent=on?"♥ Saved":"♡ Save";} }
+  else if(a==="cal")addToCalendar(e); else if(a==="share")shareEvent(e);
 });
 
-document.getElementById("datePills").addEventListener("click",e=>{
-  const b=e.target.closest(".pill");if(!b)return;
-  const v=b.dataset.value;
-  if(v==="free"||v==="paid"){
-    if(state.price===v){state.price="";b.classList.remove("active");}
-    else{
-      document.querySelectorAll("#datePills .pill").forEach(p=>{
-        if(p.dataset.value==="free"||p.dataset.value==="paid")p.classList.remove("active");
-      });
-      state.price=v;b.classList.add("active");
+// ---------- controls ----------
+function syncUI(){
+  $("searchInput").value=state.search;
+  document.querySelectorAll("#genrePills .pill").forEach(p=>p.classList.toggle("active",p.dataset.value===""?state.genres.length===0:state.genres.includes(p.dataset.value)));
+  document.querySelectorAll("#datePills .pill").forEach(p=>{const v=p.dataset.value;
+    p.classList.toggle("active",v==="free"||v==="paid"?state.price===v:v==="saved"?state.saved:v===state.date);});
+  $("dateInput").value=state.date==="pick"?state.pickDate:"";
+  $("dateInput").classList.toggle("active",state.date==="pick");
+}
+$("regionSelect").addEventListener("change",e=>{state.region=e.target.value;state.city="";persist();render();});
+$("citySelect").addEventListener("change",e=>{state.city=e.target.value;persist();render();});
+let st; $("searchInput").addEventListener("input",e=>{state.search=e.target.value;clearTimeout(st);st=setTimeout(()=>{persist();render();},120);});
+$("genrePills").addEventListener("click",e=>{
+  const b=e.target.closest(".pill");if(!b)return;const v=b.dataset.value;
+  if(v==="")state.genres=[]; else state.genres=state.genres.includes(v)?state.genres.filter(g=>g!==v):[...state.genres,v];
+  persist();syncUI();render();
+});
+$("datePills").addEventListener("click",e=>{
+  const b=e.target.closest(".pill");if(!b)return;const v=b.dataset.value;
+  if(v==="free"||v==="paid")state.price=state.price===v?"":v;
+  else if(v==="saved")state.saved=!state.saved;
+  else{state.date=v;}
+  persist();syncUI();render();
+});
+$("dateInput").addEventListener("change",e=>{ if(e.target.value){state.date="pick";state.pickDate=e.target.value;}else{state.date="upcoming";} persist();syncUI();render(); });
+
+$("nearBtn").addEventListener("click",()=>{
+  if(!navigator.geolocation){toast("Location not available");return;}
+  toast("Finding you…");
+  navigator.geolocation.getCurrentPosition(p=>{
+    const R=(a)=>a*Math.PI/180; let best=null,bd=1e9;
+    for(const[name,[la,lo]]of Object.entries(CENTERS)){
+      const d=Math.acos(Math.min(1,Math.sin(R(la))*Math.sin(R(p.coords.latitude))+Math.cos(R(la))*Math.cos(R(p.coords.latitude))*Math.cos(R(lo-p.coords.longitude))))*6371;
+      if(d<bd){bd=d;best=name;}
     }
-  }else{
-    document.querySelectorAll("#datePills .pill").forEach(p=>{
-      if(p.dataset.value!=="free"&&p.dataset.value!=="paid")p.classList.remove("active");
-    });
-    b.classList.add("active");state.date=v;
-  }
-  render();
+    if(best&&[...$("regionSelect").options].some(o=>o.value===best)){state.region=best;state.city="";$("regionSelect").value=best;persist();render();toast("Nearest: "+best+" (~"+Math.round(bd*0.621)+" mi)");}
+  },()=>toast("Couldn't get your location"),{timeout:10000,maximumAge:600000});
 });
 
+function fitHeader(){document.documentElement.style.setProperty("--hh",$("header").offsetHeight+"px");}
+new ResizeObserver(fitHeader).observe($("header"));
+
+// ---------- loading (network first, falls back to the last copy saved on the phone) ----------
+function setRegions(){
+  const regions=["All Regions",...new Set(allEvents.map(e=>e.region).filter(Boolean).sort())];
+  if(!regions.includes(state.region))state.region="All Regions";
+  $("regionSelect").innerHTML=regions.map(r=>'<option value="'+esc(r)+'"'+(r===state.region?" selected":"")+'>📍 '+esc(r)+'</option>').join("");
+}
+async function load(){
+  syncUI();
+  let json=null, offline=false;
+  try{
+    const res=await fetch(API,{cache:"no-cache"});
+    if(!res.ok)throw new Error("Server error "+res.status);
+    json=await res.json();
+    if(!json.ok)throw new Error(json.error||"Unknown error");
+    try{const c=await caches.open("freq-data");await c.put("data",new Response(JSON.stringify(json)));}catch(e){}
+  }catch(err){
+    try{const c=await caches.open("freq-data");const m=await c.match("data");if(m){json=await m.json();offline=true;}}catch(e){}
+    if(!json){
+      $("main").innerHTML='<div class="error-box">⚠️ Could not load events: '+esc(err.message)+'<br><br><span style="color:#4a4a6a">Check your connection and reload.</span></div>';
+      $("fetchedLabel").textContent="error";return;
+    }
+  }
+  allEvents=json.events;
+  $("offline").classList.toggle("on",offline);
+  $("liveDot").className="live-dot"+(offline?"":" on");
+  $("fetchedLabel").textContent=(offline?"saved ":"updated ")+fmtUpdated(json.fetchedAt);
+  setRegions();render();
+}
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"&&allEvents.length&&Date.now()-lastLoad>30*60*1000){lastLoad=Date.now();load();} });
+let lastLoad=Date.now();
 load();
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 </script>
 </body>
 </html>
